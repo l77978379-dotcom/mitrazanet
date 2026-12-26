@@ -77,7 +77,12 @@ export function formDialog(judul, kolom, simpan) {
     const f = e.target.elements;
     const nilai = Object.fromEntries(kolom.map(k => [k.n, k.t === 'checkbox' ? f[k.n].checked : k.t === 'number' ? +f[k.n].value : f[k.n].value.trim()]));
     d.close();
-    if (!await simpan(nilai)) d.showModal();
+    if (await simpan(nilai)) return;
+    // Jendela ini menutupi notifikasi, jadi pesan gagalnya ditampilkan di dalam formulir.
+    d.showModal();
+    let galat = $('#galat');
+    if (!galat) { galat = document.createElement('p'); galat.id = 'galat'; galat.setAttribute('role', 'alert'); galat.style.cssText = 'color:#c62828;font-weight:600'; $('#fd').prepend(galat); galat.className = 'penuh'; }
+    galat.textContent = 'Gagal: ' + $('#toast').textContent;
   };
   d.showModal();
 }
