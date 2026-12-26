@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mitra ZANET</title>
+  <meta name="theme-color" content="#0f2547">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <style id="cetakStyle"></style>
+</head>
+<body>
+  <section id="login" class="login">
+    <div class="login-box">
+      <img class="logo" src="logo.svg" alt="Logo Mitra ZANET">
+      <h1>Mitra ZANET</h1>
+      <form id="formAsli">
+        <label>Email<input type="email" id="email" autocomplete="username" required></label>
+        <label>Password<input type="password" id="sandi" autocomplete="current-password" required></label>
+        <button class="btn primary block">Masuk</button>
+        <p><button type="button" class="tautan" id="lupa">Lupa password?</button></p>
+      </form>
+      <form id="formDemo" hidden>
+        <p class="muted small">MODE CONTOH: Firebase belum disambungkan. Data hilang saat halaman dimuat ulang.</p>
+        <label>Masuk sebagai<select id="peran">
+          <option value="demo-admin">Admin</option><option value="mufid">Teknisi: Mufid</option><option value="afifudin">Teknisi: Afifudin</option>
+          <option value="wawan">Teknisi: Wawan</option><option value="a">Mitra A</option><option value="b">Mitra B</option></select></label>
+        <button class="btn primary block">Masuk</button>
+      </form>
+      <button class="btn block pasang" type="button" style="margin-top:8px">Install aplikasi</button>
+    </div>
+  </section>
+
+  <div id="app" class="app" hidden>
+    <aside id="sidebar" class="sidebar">
+      <div class="brand"><img class="logo sm" id="merekLogo" src="logo.svg" alt=""><div><b id="merekNama">Mitra ZANET</b><span id="labelPeran"></span></div></div>
+      <nav id="menu"></nav>
+      <button class="btn ghost block pasang" type="button">Install aplikasi</button>
+      <button id="keluar" class="btn ghost block">Keluar</button>
+    </aside>
+    <div id="tirai" class="tirai"></div>
+    <div class="main">
+      <header class="topbar">
+        <button id="burger" class="icon-btn" aria-label="Buka menu">&#9776;</button>
+        <h2 id="judul"></h2>
+        <span class="badge warn" id="tandaDemo" hidden>Mode contoh</span><button id="segar" class="btn sm" type="button">Muat ulang</button>
+      </header>
+      <main id="isi"></main>
+    </div>
+    <nav id="bawah" class="bawah"></nav>
+  </div>
+  <div id="muat" class="muat" hidden aria-label="Memuat"></div>
+  <div id="toast" class="toast" role="status"></div>
+  <dialog id="dialog"></dialog>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+  <script src="js/pasang.js"></script>
+</body>
+</html>

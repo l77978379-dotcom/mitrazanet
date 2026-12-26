@@ -1,0 +1,89 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function login() { return request.auth != null; }
+    function saya() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function aktif() { return login() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && saya().aktif == true; }
+    function admin() { return aktif() && saya().role == 'admin'; }
+    function teknisi() { return aktif() && saya().role == 'teknisi'; }
+    function mitra() { return aktif() && saya().role == 'mitra'; }
+    function milikMitra(id) { return mitra() && saya().partnerId == id; }
+    function milikTeknisi(id) { return teknisi() && saya().technicianId == id; }
+
+    // Role hanya bisa diubah admin, dan admin tidak bisa mengunci dirinya sendiri.
+    match /users/{uid} {
+      allow get: if login() && request.auth.uid == uid;
+      allow read: if admin();
+      allow create: if admin() && uid != request.auth.uid;
+      allow update: if admin() && (uid != request.auth.uid
+        || (request.resource.data.role == 'admin' && request.resource.data.aktif == true));
+      allow delete: if admin() && uid != request.auth.uid;
+    }
+    match /partners/{id} {
+      allow read: if admin() || milikMitra(id);
+      allow write: if admin();
+    }
+    match /partner_directory/{id} {
+      allow read: if admin() || teknisi();
+      allow write: if admin();
+    }
+    match /technicians/{id} {
+      allow read: if admin() || milikTeknisi(id);
+      allow write: if admin();
+    }
+    match /job_catalog/{id} {
+      allow read: if admin() || teknisi();
+      allow write: if admin();
+    }
+    match /service_transactions/{id} {
+      allow read: if admin() || milikMitra(resource.data.partnerId);
+      allow write: if admin();
+    }
+    match /psb_transactions/{id} {
+      allow read: if admin() || milikMitra(resource.data.partnerId);
+      allow write: if admin();
+    }
+    match /payments/{id} {
+      allow read: if admin() || milikMitra(resource.data.partnerId);
+      allow write: if admin();
+    }
+    match /technician_earnings/{id} {
+      allow read: if admin() || milikTeknisi(resource.data.technicianId);
+      allow write: if admin();
+    }
+    match /technician_payouts/{id} {
+      allow read: if admin() || milikTeknisi(resource.data.technicianId);
+      allow write: if admin();
+    }
+    match /transaction_internal/{id} { allow read, write: if admin(); }
+    match /service_prices/{id} { allow read, write: if admin(); }
+    match /company_expenses/{id} { allow read, write: if admin(); }
+    match /psb_keys/{id} { allow read, write: if admin(); }
+    match /settings/{id} {
+      allow read: if admin() || (id == 'company' && aktif()) || (id in ['psb', 'team'] && teknisi());
+      allow write: if admin();
+    }
+    // Teknisi hanya boleh mengirim dan menarik laporannya sendiri yang masih "Menunggu".
+    match /job_reports/{id} {
+      allow read: if admin() || milikTeknisi(resource.data.technicianId);
+      allow create: if teknisi()
+        && request.resource.data.technicianId == saya().technicianId
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'Menunggu'
+        && request.resource.data.keys().hasOnly(['jenis', 'tgl', 'partnerId', 'pelanggan', 'hp', 'alamat', 'analisis', 'solusi', 'catatan', 'teknisi', 'items', 'technicianId', 'uid', 'status', 'dibuat'])
+        && request.resource.data.jenis in ['Service', 'PSB']
+        && request.resource.data.tgl is string
+        && request.resource.data.pelanggan is string && request.resource.data.pelanggan.size() < 200
+        && request.resource.data.dibuat is string
+        && request.resource.data.teknisi is list && request.resource.data.teknisi.size() <= 10
+        && request.resource.data.items is list && request.resource.data.items.size() <= 50;
+      allow delete: if milikTeknisi(resource.data.technicianId) && resource.data.status == 'Menunggu';
+      allow update: if admin();
+    }
+    // Riwayat aktivitas hanya bisa ditambah, tidak bisa diubah atau dihapus dari aplikasi.
+    match /activity_logs/{id} {
+      allow read: if admin();
+      allow create: if admin() && request.resource.data.uid == request.auth.uid;
+    }
+  }
+}

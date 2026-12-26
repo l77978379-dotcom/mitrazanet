@@ -1,0 +1,17 @@
+{
+  "name": "Mitra ZANET",
+  "short_name": "Mitra ZANET",
+  "description": "Manajemen mitra WiFi: service, PSB, pembayaran, dan pendapatan teknisi",
+  "lang": "id",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f2547",
+  "theme_color": "#0f2547",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
