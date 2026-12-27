@@ -1,5 +1,5 @@
 // Service worker: selalu ambil versi terbaru dari internet; pakai salinan hanya saat offline.
-const CACHE = 'mitra-zanet-v4';
+const CACHE = 'mitra-pts-v5';
 const FILES = ['./', 'index.html', 'style.css', 'manifest.json', 'logo.svg', 'icon-192.png', 'icon-512.png',
   'app.js', 'db.js', 'data.js', 'ui.js', 'nota.js', 'admin.js', 'transaksi.js', 'teknisi-mitra.js', 'hitung.js', 'firebase-config.js', 'pasang.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(FILES.map(f => c.add(f)))).then(() => self.skipWaiting())));

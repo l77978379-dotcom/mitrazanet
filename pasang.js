@@ -14,7 +14,7 @@ window.addEventListener('beforeinstallprompt', e => {
 });
 tombolPasang().forEach(b => b.addEventListener('click', async () => {
   if (!ajakan) {
-    alert('Pasang lewat menu browser:\n\nAndroid (Chrome): menu ⋮ → "Instal aplikasi" atau "Tambahkan ke layar utama".\nKomputer (Chrome): menu ⋮ → "Transmisikan, simpan, dan bagikan" → "Instal halaman sebagai aplikasi".\niPhone (Safari): tombol Bagikan → "Tambah ke Layar Utama".\n\nKalau sudah terpasang, buka dari ikon Mitra ZANET.');
+    alert('Pasang lewat menu browser:\n\nAndroid (Chrome): menu ⋮ → "Instal aplikasi" atau "Tambahkan ke layar utama".\nKomputer (Chrome): menu ⋮ → "Transmisikan, simpan, dan bagikan" → "Instal halaman sebagai aplikasi".\niPhone (Safari): tombol Bagikan → "Tambah ke Layar Utama".\n\nKalau sudah terpasang, buka dari ikon Mitra PTS.');
     return;
   }
   ajakan.prompt();

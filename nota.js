@@ -3,7 +3,7 @@ import { $, esc, tgl, badge, tabel, toast, jalankan } from './ui.js';
 import { rp, statusBayar } from './hitung.js';
 import { ambil } from './data.js';
 
-export const perusahaan = { nama: 'Mitra ZANET', logo: '' };
+export const perusahaan = { nama: 'Mitra PTS', logo: '' };
 export const logo = () => perusahaan.logo || 'logo.svg';
 
 export function bukaNota(t, mitraNama) {
@@ -51,5 +51,5 @@ export function bukaNota(t, mitraNama) {
 
 export async function muatPerusahaan(store) {
   const c = await store.get('settings', 'company').catch(() => null);
-  if (c) Object.assign(perusahaan, { nama: c.nama || 'Mitra ZANET', logo: c.logo || '' });
+  if (c) Object.assign(perusahaan, { nama: !c.nama || c.nama === 'Mitra ZANET' ? 'Mitra PTS' : c.nama, logo: c.logo || '' });
 }

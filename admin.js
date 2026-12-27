@@ -239,7 +239,7 @@ export async function halAtur() {
   $('#backup').onclick = () => jalankan(async () => {
     const hasil = {};
     for (const c of SEMUA_COL) hasil[c] = await store.list(c);
-    unduh(`backup-mitra-zanet-${hariIni()}.json`, JSON.stringify(hasil, null, 2), 'application/json');
+    unduh(`backup-mitra-pts-${hariIni()}.json`, JSON.stringify(hasil, null, 2), 'application/json');
   }, 'Backup diunduh.');
 }
 

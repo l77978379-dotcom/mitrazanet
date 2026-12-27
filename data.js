@@ -39,7 +39,7 @@ export async function siapkanDataAwal() {
   const tim = [['mufid', 'Mufid'], ['afifudin', 'Afifudin'], ['wawan', 'Wawan']];
   for (const [id, nama] of tim) ops.push(set('technicians', id, { nama, wa: '', email: '', uid: '', aktif: true }));
   ops.push(set('settings', 'team', { list: tim.map(([id, nama]) => ({ id, nama, aktif: true })) }),
-    set('settings', 'psb', { tarif: 75000 }), set('settings', 'company', { nama: 'Mitra ZANET', logo: '' }),
+    set('settings', 'psb', { tarif: 75000 }), set('settings', 'company', { nama: 'Mitra PTS', logo: '' }),
     catat('Menyiapkan data awal', 'settings', '-'));
   await simpan(ops);
 }
