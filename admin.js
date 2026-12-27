@@ -4,7 +4,7 @@ import { rp, jumlahkan, dalamPeriode, hariIni, statusBayar, upahSatuan } from '.
 import * as D from './data.js';
 import { store, auth } from './db.js';
 import { perusahaan } from './nota.js';
-import { muatUlang } from './app.js';
+import { buka, muatUlang } from './app.js';
 
 const isi = html => { $('#isi').innerHTML = html; pasangAksi($('#isi')); };
 const lakukan = async (proses, pesan) => { const ok = await jalankan(proses, pesan); if (ok) await muatUlang(); return ok; };
@@ -15,7 +15,9 @@ export async function muatSemua() {
   const peta = new Map(dalam.map(x => [x.id, x]));
   const trx = [...s.map(t => ({ ...t, jenis: 'Service' })), ...p.map(t => ({ ...t, jenis: 'PSB' }))]
     .map(t => ({ ...t, internal: peta.get(t.id) || {} })).sort((a, b) => b.tgl.localeCompare(a.tgl) || b.no.localeCompare(a.no));
-  return { trx, bayar, upah, mitra, tim, biaya, payout, namaMitra: id => mitra.find(m => m.id === id)?.nama || '-', namaTek: id => tim.find(t => t.id === id)?.nama || id };
+  // Setoran ke perusahaan disimpan di company_expenses (jenis 'setoran') supaya aturan Firestore tidak perlu diubah.
+  const setor = biaya.filter(b => b.jenis === 'setoran');
+  return { trx, bayar, upah, mitra, tim, biaya: biaya.filter(b => b.jenis !== 'setoran'), setor, payout, namaMitra: id => mitra.find(m => m.id === id)?.nama || '-', namaTek: id => tim.find(t => t.id === id)?.nama || id };
 }
 
 function ringkas(d, periode) {
@@ -33,6 +35,37 @@ function ringkas(d, periode) {
   return r;
 }
 
+// Posisi uang tunai: diterima dari mitra, dikurangi yang sudah diteruskan.
+const kas = d => {
+  const sah = a => jumlahkan(a.filter(x => !x.batal), x => x.nominal);
+  const masuk = sah(d.bayar), setor = sah(d.setor), teknisi = sah(d.payout);
+  return { masuk, setor, teknisi, sisa: masuk - setor - teknisi };
+};
+
+export async function halKas() {
+  const d = await muatSemua(), k = kas(d), hak = ringkas(d, 'semua');
+  const hakPerusahaan = hak.sewa + hak.barang;
+  const nominal = v => v > 0 || (toast('Nominal harus lebih dari 0.', true), false);
+  const kolom = x => [{ n: 'tgl', l: 'Tanggal', t: 'date', v: x?.tgl || hariIni(), r: true }, { n: 'nominal', l: 'Nominal', t: 'number', v: x?.nominal, r: true }];
+  const formSetor = x => formDialog(x ? 'Edit setoran' : 'Setor ke perusahaan', [...kolom(x), { n: 'ket', l: 'Catatan', v: x?.ket }],
+    v => nominal(v.nominal) && lakukan(() => D.simpanDok('company_expenses', x?.id, { ...v, jenis: 'setoran', batal: false }, x, 'Setoran perusahaan'), 'Setoran tercatat.'));
+  const formTek = () => formDialog('Beri ke teknisi', [{ n: 'technicianId', l: 'Teknisi', t: 'select', o: d.tim.map(t => [t.id, t.nama]) }, ...kolom(), { n: 'catatan', l: 'Catatan' }],
+    v => nominal(v.nominal) && lakukan(() => D.simpanDok('technician_payouts', undefined, { ...v, batal: false }, undefined, 'Pembayaran teknisi ' + d.namaTek(v.technicianId)), 'Pembayaran teknisi tercatat.'));
+  const baris = [
+    ...d.bayar.map(p => ({ ...p, arah: 'Diterima admin', dari: d.namaMitra(p.partnerId), ket: p.catatan })),
+    ...d.setor.map(p => ({ ...p, arah: 'Disetor ke perusahaan', dari: 'Perusahaan', asal: p })),
+    ...d.payout.map(p => ({ ...p, arah: 'Diberikan ke teknisi', dari: d.namaTek(p.technicianId), ket: p.catatan }))
+  ].sort((a, b) => b.tgl.localeCompare(a.tgl));
+  isi(`<div class="toolbar">${aksi('+ Terima dari mitra', () => buka('bayar'), 'primary')}${aksi('+ Setor ke perusahaan', () => formSetor())}${aksi('+ Beri ke teknisi', formTek)}</div>
+    <div class="grid">${stat('Sudah diterima admin', rp(k.masuk), 'g')}${stat('Sudah disetor ke perusahaan', rp(k.setor))}${stat('Sudah diberikan ke teknisi', rp(k.teknisi))}${stat('Uang di admin saat ini', rp(k.sisa), k.sisa < 0 ? 'r' : 'g')}
+    ${stat(k.setor > hakPerusahaan ? 'Lebih setor' : 'Hak perusahaan belum disetor', rp(Math.abs(hakPerusahaan - k.setor)))}${stat(hak.utang < 0 ? 'Teknisi lebih bayar' : 'Hak teknisi belum dibayar', rp(Math.abs(hak.utang)))}</div>` +
+    kartu('Riwayat uang', tabel([['Tanggal'], ['Keterangan'], ['Dari / kepada'], ['Nominal', 'n'], ['Catatan'], ['Aksi']],
+      baris.map(x => [tgl(x.tgl), x.arah, esc(x.dari), rp(x.nominal), esc(x.ket), x.batal ? badge('Batal') : x.asal
+        ? aksi('Edit', () => formSetor(x.asal)) + ' ' + aksi('Batalkan', () => { const { id, ...isiLama } = x.asal; tanya('Batalkan setoran ini?', () => D.simpanDok('company_expenses', id, { ...isiLama, batal: true }, x.asal, 'Batalkan setoran'), 'Dibatalkan.'); }, 'danger')
+        : '-']))));
+  pasangAksi($('#isi'));
+}
+
 export async function halDashboard() {
   const d = await muatSemua();
   if (!d.tim.length) {
@@ -43,7 +76,7 @@ export async function halDashboard() {
   const per = f => bulan.map(([b]) => f(d.trx.filter(x => x.tgl.startsWith(b)), b));
   const judul = ['Tagihan dan pembayaran bulanan', 'Pendapatan teknisi', 'Jumlah pekerjaan service', 'Jumlah PSB', 'Piutang mitra'];
   isi(`<div class="grid">
-    ${stat('Total tagihan mitra', rp(r.tagihan))}${stat('Pembayaran diterima', rp(r.diterima), 'g')}${stat('Piutang', rp(r.piutang), 'r')}
+    ${stat('Uang di admin saat ini', rp(kas(d).sisa), kas(d).sisa < 0 ? 'r' : 'g')}${stat('Sudah disetor ke perusahaan', rp(kas(d).setor))}${stat('Sudah diberikan ke teknisi', rp(kas(d).teknisi))}${stat('Total tagihan mitra', rp(r.tagihan))}${stat('Pembayaran diterima', rp(r.diterima), 'g')}${stat('Piutang', rp(r.piutang), 'r')}
     ${stat('Pekerjaan service', d.trx.filter(t => t.jenis === 'Service').length)}${stat('Pelanggan PSB', d.trx.filter(t => t.jenis === 'PSB' && t.status !== 'Dibatalkan').length)}${stat('Pendapatan teknisi', rp(r.upah))}
     ${stat('Sewa alat (perusahaan)', rp(r.sewa), 'g')}${stat('Barang terjual (perusahaan)', rp(r.barang), 'g')}${stat('Modal material', rp(r.material))}
     ${stat('Keuntungan bersih', rp(r.laba), r.laba < 0 ? 'r' : 'g')}${stat('Mitra aktif', d.mitra.filter(m => m.aktif).length)}${stat('Pekerjaan belum lunas', d.trx.filter(x => x.total > x.dibayar).length, 'r')}</div>

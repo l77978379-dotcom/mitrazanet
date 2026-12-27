@@ -23,9 +23,11 @@ export async function halInputService({ trx, laporan } = {}) {
   if (!harga.length) return void ($('#isi').innerHTML = kartu('', 'Isi daftar harga lebih dulu (Dashboard → Siapkan data awal).'));
   const a = trx || laporan || {};
   const dariHarga = (h, qty, teknisi) => ({ priceId: h.id, nama: h.nama, satuan: h.satuan, harga: h.harga, sewa: h.sewa, barang: h.barang, material: h.material || 0, qty, teknisi });
+  // Baris baru dibiarkan kosong: tidak semua service memakai kabel.
+  const kosong = teknisi => ({ priceId: '', nama: '', satuan: '', harga: 0, sewa: 0, barang: 0, material: 0, qty: 1, teknisi });
   let items = trx ? structuredClone(trx.internal.items)
     : laporan ? laporan.items.map(i => dariHarga(harga.find(h => h.id === i.priceId) || harga.find(h => h.nama === i.nama) || harga[0], Number(i.qty) || 1, [...laporan.teknisi]))
-      : [dariHarga(harga[0], 1, [])];
+      : [kosong([])];
   $('#isi').innerHTML = `<form id="f">${kartu(trx ? 'Edit service' : laporan ? 'Periksa laporan teknisi' : 'Data service', `<div class="form">${kepalaForm(d, a)}
       ${area('analisis', 'Analisis kerusakan', a.analisis)}${area('solusi', 'Solusi service final', a.solusi)}${area('catatan', 'Catatan teknisi', trx ? trx.internal.catatan : a.catatan)}</div>`)}
     <br>${kartu('Rincian pekerjaan', `<div class="tek" style="margin-bottom:12px"><label><input type="checkbox" id="sama">Teknisi sama untuk semua item:</label>${cek('global', d.tim, items[0].teknisi)}</div><div id="items"></div><button type="button" class="btn" id="tambah">+ Tambah pekerjaan</button>`)}
@@ -41,7 +43,7 @@ export async function halInputService({ trx, laporan } = {}) {
   };
   const gambar = () => {
     $('#items').innerHTML = items.map((x, k) => `<div class="item">
-      <label>Pekerjaan / barang<select data-i="${k}">${harga.some(h => h.id === x.priceId) ? '' : `<option value="" selected>${esc(x.nama)} (harga lama)</option>`}${opsi(harga.map(h => [h.id, h.nama]), x.priceId)}</select></label>
+      <label>Pekerjaan / barang<select data-i="${k}">${harga.some(h => h.id === x.priceId) ? '' : `<option value="" selected>${x.nama ? esc(x.nama) + ' (harga lama)' : 'Pilih pekerjaan / barang'}</option>`}${opsi(harga.map(h => [h.id, h.nama]), x.priceId)}</select></label>
       <label>Jumlah / meter<input type="number" min="1" step="1" required data-q="${k}" value="${x.qty}"></label>
       <button type="button" class="btn danger" data-h="${k}">Hapus item</button>
       <div class="angka">${[['harga', 'Harga satuan'], ['sewa', 'Sewa'], ['barang', 'Barang']].map(([f, l]) => `<label>${l}<input type="number" min="0" step="1" data-f="${f}" data-k="${k}" value="${x[f]}"></label>`).join('')}</div>
@@ -53,13 +55,14 @@ export async function halInputService({ trx, laporan } = {}) {
     items.forEach((x, k) => $$(`[name="t${k}"]`).forEach(c => c.onchange = () => { x.teknisi = dipilih('t' + k); hitung(); }));
     hitung();
   };
-  $('#tambah').onclick = () => { items.push(dariHarga(harga[0], 1, [...items.at(-1).teknisi])); gambar(); };
+  $('#tambah').onclick = () => { items.push(kosong([...items.at(-1).teknisi])); gambar(); };
   $('#sama').onchange = gambar;
   $$('[name=global]').forEach(c => c.onchange = hitung);
   if ($('#bayar')) $('#bayar').oninput = hitung;
   $('#f').onsubmit = async e => {
     e.preventDefault();
     const f = { ...dasarForm(), analisis: nilai('analisis'), solusi: nilai('solusi'), catatan: nilai('catatan'), items: final() };
+    if (f.items.some(x => !x.nama)) return toast('Pilih pekerjaan / barang pada setiap item.', true);
     const bayar = trx ? 0 : +nilai('bayar') || 0;
     if (bayar > jumlahkan(f.items, x => x.harga * x.qty)) return toast('Pembayaran melebihi total. Catat lebih bayar di menu Pembayaran.', true);
     let no;

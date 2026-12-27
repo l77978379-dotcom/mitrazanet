@@ -40,7 +40,7 @@ export async function halIsiPekerjaan() {
   katalog.sort((a, b) => a.urutan - b.urutan);
   if (!katalog.length) return void ($('#isi').innerHTML = kartu('', 'Daftar pekerjaan belum disiapkan admin.'));
   const tim = (team?.list || []).filter(t => t.aktif), tarif = psb?.tarif ?? 75000;
-  let items = [{ priceId: katalog[0].id, qty: 1 }];
+  let items = [{ priceId: '', qty: 1 }];
   const cari = pid => katalog.find(k => k.id === pid);
   $('#isi').innerHTML = `<form id="f">${kartu('Pekerjaan yang saya kerjakan', `<div class="form">
       <label>Jenis<select id="jenis"><option>Service</option><option>PSB</option></select></label><label>Tanggal<input type="date" id="ltgl" value="${hariIni()}" required></label>
@@ -58,11 +58,11 @@ export async function halIsiPekerjaan() {
   const rekan = () => $$('[name=tim]:checked').map(c => c.value);
   const jenisPSB = () => $('#jenis').value === 'PSB';
   const hitung = () => {
-    const n = jenisPSB() ? bagiRata(tarif, rekan())[id] || 0 : jumlahkan(items, x => bagiRata(cari(x.priceId).upah * x.qty, rekan())[id]);
+    const n = jenisPSB() ? bagiRata(tarif, rekan())[id] || 0 : jumlahkan(items, x => bagiRata((cari(x.priceId)?.upah || 0) * x.qty, rekan())[id]);
     $('#bagian').innerHTML = `<span>Perkiraan bagian saya</span><span>${rp(n)}</span>`;
   };
   const gambar = () => {
-    $('#items').innerHTML = items.map((x, k) => `<div class="item"><label>Pekerjaan / barang<select data-i="${k}">${opsi(katalog.map(h => [h.id, h.nama]), x.priceId)}</select></label>
+    $('#items').innerHTML = items.map((x, k) => `<div class="item"><label>Pekerjaan / barang<select data-i="${k}">${opsi([['', 'Pilih pekerjaan / barang'], ...katalog.map(h => [h.id, h.nama])], x.priceId)}</select></label>
       <label>Jumlah / meter<input type="number" min="1" step="1" data-q="${k}" value="${x.qty}"></label><button type="button" class="btn danger" data-h="${k}">Hapus item</button></div>`).join('');
     $$('[data-i]').forEach(e => e.onchange = () => { items[e.dataset.i].priceId = e.value; hitung(); });
     $$('[data-q]').forEach(e => e.oninput = () => { items[e.dataset.q].qty = Math.floor(+e.value || 0); hitung(); });
@@ -71,9 +71,10 @@ export async function halIsiPekerjaan() {
   };
   $('#jenis').onchange = () => { $$('.s').forEach(e => e.hidden = jenisPSB()); hitung(); };
   $$('[name=tim]').forEach(c => c.onchange = () => { if (c.value === id) c.checked = true; hitung(); });
-  $('#tambah').onclick = () => { items.push({ priceId: katalog[0].id, qty: 1 }); gambar(); };
+  $('#tambah').onclick = () => { items.push({ priceId: '', qty: 1 }); gambar(); };
   $('#f').onsubmit = async e => {
     e.preventDefault();
+    if (!jenisPSB() && items.some(x => !x.priceId)) return toast('Pilih pekerjaan / barang pada setiap item.', true);
     if (!jenisPSB() && items.some(x => !(x.qty > 0))) return toast('Jumlah harus lebih dari 0.', true);
     const v = i => $('#' + i).value;
     const data = { jenis: v('jenis'), tgl: v('ltgl'), partnerId: v('lmitra'), pelanggan: v('lpel'), hp: v('lhp'), alamat: v('lalamat'), analisis: v('lanalisis'), solusi: v('lsolusi'), catatan: v('lcatat'),

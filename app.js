@@ -15,6 +15,7 @@ const MENU = {
     ['iservice', 'Input Service', 'plus', T.halInputService, 'Service'], ['ipsb', 'Input PSB', 'plus', T.halInputPSB, 'PSB'],
     ['rservice', 'Riwayat Service', 'daftar', T.halRiwayat, '', { jenis: 'Service' }], ['rpsb', 'Riwayat PSB', 'daftar', T.halRiwayat, '', { jenis: 'PSB' }],
     ['bayar', 'Pembayaran Mitra', 'uang', T.halBayar, 'Bayar'], ['upah', 'Pendapatan Teknisi', 'alat', A.halPendapatan],
+    ['kas', 'Kas Admin', 'uang', A.halKas, 'Kas'],
     ['laporan', 'Laporan Keuangan', 'grafik', A.halLaporan, 'Laporan'], ['harga', 'Pengaturan Harga', 'harga', A.halHarga],
     ['akun', 'Manajemen Akun', 'kunci', A.halAkun], ['atur', 'Pengaturan', 'atur', A.halAtur], ['log', 'Riwayat Aktivitas', 'daftar', A.halAktivitas]],
   teknisi: [
